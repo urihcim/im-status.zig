@@ -21,15 +21,26 @@ const IMC_SETOPENSTATUS = 0x0006;
 const PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
 
 const VK_IME_ON = 0x16;
+const VK_IME_OFF = 0x1A;
 const VK_ESCAPE = 0x1B;
+const VK_LWIN = 0x5B;
+const VK_RWIN = 0x5C;
 const VK_F10 = 0x79;
 const VK_LSHIFT = 0xA0;
 const VK_RSHIFT = 0xA1;
 const VK_LCONTROL = 0xA2;
 const VK_RCONTROL = 0xA3;
+const VK_LMENU = 0xA4;
+const VK_RMENU = 0xA5;
 
+const KEYEVENTF_EXTENDEDKEY = 0x0001;
 const KEYEVENTF_KEYUP = 0x0002;
+const KEYEVENTF_UNICODE = 0x0004;
+const KEYEVENTF_SCANCODE = 0x0008;
+
+const INPUT_MOUSE = 0;
 const INPUT_KEYBOARD = 1;
+const INPUT_HARDWARE = 2;
 
 const STD_OUTPUT_HANDLE: win.DWORD = @bitCast(@as(i32, -11));
 const STD_ERROR_HANDLE: win.DWORD = @bitCast(@as(i32, -12));

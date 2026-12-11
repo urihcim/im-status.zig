@@ -83,6 +83,7 @@ const INPUT = extern struct {
 };
 
 extern "kernel32" fn GetLastError() callconv(.winapi) win.DWORD;
+extern "kernel32" fn SetLastError(dwErrCode: win.DWORD) callconv(.winapi) void;
 extern "kernel32" fn GetCommandLineW() callconv(.winapi) win.LPWSTR;
 extern "kernel32" fn OpenProcess(dwDesiredAccess: win.DWORD, bInheritHandle: win.BOOL, dwProcessId: win.DWORD) callconv(.winapi) ?win.HANDLE;
 extern "psapi" fn GetModuleFileNameExA(hProcess: win.HANDLE, hModule: ?win.HMODULE, lpFilename: win.LPSTR, nSize: win.DWORD) callconv(.winapi) win.DWORD;
@@ -107,7 +108,7 @@ fn imGetFocus() !win.HWND {
     }
 }
 
-fn imGetExeName() ![]const u8 {
+fn imIsVSCode() !bool {
     const hWnd = try imGetFocus();
 
     var pid: win.DWORD = undefined;
@@ -131,7 +132,7 @@ fn imGetExeName() ![]const u8 {
         std.log.err("GetModuleFileNameEx failed: err={}", .{GetLastError()});
         return error.Failed;
     }
-    return buf[0..@intCast(r)];
+    return std.mem.endsWith(u8, buf[0..@intCast(r)], "\\Code.exe");
 }
 
 fn imGetWindow() !win.HWND {
@@ -145,6 +146,7 @@ fn imGetWindow() !win.HWND {
 }
 
 fn imControl(hWnd: win.HWND, wParam: win.WPARAM, lParam: win.LPARAM) !win.LRESULT {
+    SetLastError(0);
     const r = SendMessageA(hWnd, WM_IME_CONTROL, wParam, lParam);
     const err = GetLastError();
     if (err != 0) {
@@ -156,7 +158,8 @@ fn imControl(hWnd: win.HWND, wParam: win.WPARAM, lParam: win.LPARAM) !win.LRESUL
 
 fn imGetStatus() isize {
     const hWnd = imGetWindow() catch return 0;
-    return imControl(hWnd, IMC_GETOPENSTATUS, 0) catch 0;
+    const r = imControl(hWnd, IMC_GETOPENSTATUS, 0) catch 0;
+    return @intFromBool(r != 0);
 }
 
 fn imSetStatus(status: isize) !void {
@@ -187,8 +190,7 @@ fn imReleaseModKey() !void {
 }
 
 fn imFixUp() !void {
-    const name = try imGetExeName();
-    if (!std.mem.endsWith(u8, name, "\\Code.exe")) {
+    if (!try imIsVSCode()) {
         return;
     }
     const inputs = &[_]INPUT{
@@ -248,7 +250,8 @@ pub fn main() void {
     } else {
         const status = imGetStatus();
         var buf: [16]u8 = undefined;
-        var stdout = std.fs.File.stdout().writer(&buf).interface;
+        var stdout_writer = std.fs.File.stdout().writer(&buf);
+        const stdout = &stdout_writer.interface;
         try stdout.print("{}\n", .{status});
         try stdout.flush();
     }

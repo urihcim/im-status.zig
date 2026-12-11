@@ -1,5 +1,12 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [master]
+    tags: ['*']
+  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -10,7 +17,7 @@ jobs:
     - name: Setup Zig
       uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
       with:
-        version: 0.15.2
+        version: 0.17.1
     - name: Build
       run: zig build --release=small
     - name: Upload artifact
@@ -24,6 +31,8 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/')
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
     - name: Get version
       id: version
